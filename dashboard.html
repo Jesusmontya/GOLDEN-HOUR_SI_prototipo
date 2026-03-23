@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Golden Hour | Panel de Control Profesional</title>
+    
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root { --sidebar-bg: #1a1d20; --sidebar-width: 260px; --sidebar-collapsed-width: 75px; --transition-speed: 0.3s; --primary-color: #ffc107; }
+        body { background-color: #f4f7f6; overflow-x: hidden; font-family: 'Segoe UI', sans-serif; }
+        #sidebar { width: var(--sidebar-width); min-height: 100vh; background: var(--sidebar-bg); transition: all var(--transition-speed) ease; position: sticky; top: 0; z-index: 1000; }
+        #sidebar.collapsed { width: var(--sidebar-collapsed-width); }
+        .nav-link { color: #adb5bd; display: flex; align-items: center; padding: 0.8rem 1rem; border-radius: 8px; margin-bottom: 5px; transition: 0.2s; cursor: pointer; text-decoration: none; }
+        .nav-link:hover, .nav-link.active { background: #343a40; color: #fff; }
+        .nav-link i { font-size: 1.25rem; min-width: 40px; }
+        #sidebar.collapsed .link-text, #sidebar.collapsed hr, #sidebar.collapsed .logo-text { display: none; }
+        
+        .card-custom { border: none; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: 0.3s; }
+        .chart-container { position: relative; height: 300px; width: 100%; }
+        
+        .content-section { display: none; animation: fadeIn 0.4s ease; }
+        .content-section.active { display: block; }
+        
+        .card-producto { background: white; border: 1px solid #eee; border-radius: 15px; cursor: pointer; transition: 0.2s; min-height: 110px; display: flex; flex-direction: column; justify-content: center; }
+        .card-producto:hover { border-color: var(--primary-color); transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        .carrito-container { background: #fff; border-radius: 15px; height: calc(100vh - 200px); display: flex; flex-direction: column; }
+        .btn-filter { border-radius: 10px; font-weight: 600; padding: 10px 15px; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav id="sidebar" class="p-3 text-white shadow">
+            <div class="sidebar-header mb-4 text-center">
+                <h4 class="fw-bold logo-text text-warning m-0">Golden <span class="text-white">Hour</span></h4>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item"><a class="nav-link active" onclick="verSeccion('dashboard', this)"><i class="bi bi-speedometer2"></i> <span class="link-text">Dashboard</span></a></li>
+                <li class="nav-item"><a class="nav-link" onclick="verSeccion('punto-venta', this)"><i class="bi bi-calculator"></i> <span class="link-text">Punto de Venta</span></a></li>
+                <li class="nav-item"><a class="nav-link" onclick="verSeccion('inventario', this)"><i class="bi bi-box-seam"></i> <span class="link-text">Inventario</span></a></li>
+                <li class="nav-item"><a class="nav-link" onclick="verSeccion('reporte', this)"><i class="bi bi-file-earmark-bar-graph"></i> <span class="link-text">Reportes</span></a></li>
+            </ul>
+        </nav>
+
+        <main class="col px-md-4 py-3">
+            <header class="d-flex justify-content-between align-items-center mb-4">
+                <button id="toggle-btn" class="btn border-0"><i class="bi bi-list h3"></i></button>
+                <div class="badge bg-white text-dark shadow-sm p-2">Culiacán, Sin.</div>
+            </header>
+
+            <div id="seccion-dashboard" class="content-section active">
+                <h2 class="fw-bold mb-4">Análisis de Negocio</h2>
+                
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card card-custom p-4 bg-white border-start border-warning border-4">
+                            <div class="text-muted small fw-bold">VENTAS HOY</div>
+                            <h3 id="dash-ventas-hoy" class="fw-bold">$0.00</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card card-custom p-4 bg-white border-start border-success border-4">
+                            <div class="text-muted small fw-bold">PRODUCTOS EN CATÁLOGO</div>
+                            <h3 id="dash-total-productos" class="fw-bold">0</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card card-custom p-4 bg-white border-start border-info border-4">
+                            <div class="text-muted small fw-bold">UTILIDAD ESTIMADA (HOY)</div>
+                            <h3 id="dash-utilidad-hoy" class="fw-bold">$0.00</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-8">
+                        <div class="card card-custom p-4 bg-white">
+                            <h6 class="fw-bold mb-3">Rendimiento Semanal</h6>
+                            <div class="chart-container">
+                                <canvas id="chartVentas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card card-custom p-4 bg-white">
+                            <h6 class="fw-bold mb-3">Distribución de Productos</h6>
+                            <div class="chart-container">
+                                <canvas id="chartCategorias"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-custom p-4 bg-white">
+                    <h5 class="fw-bold mb-3">Últimas Ventas Realizadas</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th class="text-end">Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dash-tabla-ventas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="seccion-punto-venta" class="content-section">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <div class="card card-custom p-4 bg-white mb-3">
+                            <div class="d-flex flex-wrap gap-2 mb-4">
+                                <button class="btn btn-warning btn-filter" onclick="filtrarPOS('todo')">Todo</button>
+                                <button class="btn btn-outline-secondary btn-filter" onclick="filtrarPOS('caliente')">Caliente</button>
+                                <button class="btn btn-outline-secondary btn-filter" onclick="filtrarPOS('fria')">Fría</button>
+                                <button class="btn btn-outline-secondary btn-filter" onclick="filtrarPOS('postre')">Postre</button>
+                                <button class="btn btn-outline-secondary btn-filter" onclick="filtrarPOS('comida')">Comida</button>
+                                <button class="btn btn-outline-secondary btn-filter" onclick="filtrarPOS('otro')">Otro</button>
+                            </div>
+                            <div class="row g-3" id="pos-grid"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="carrito-container shadow-sm p-3 border">
+                            <h5 class="fw-bold border-bottom pb-2 text-warning">Venta Actual</h5>
+                            <div id="carrito-list" class="flex-grow-1 overflow-auto py-2"></div>
+                            <div class="border-top pt-3">
+                                <div class="d-flex justify-content-between h4 fw-bold"><span>Total</span><span id="total-ticket">$0.00</span></div>
+                                <button class="btn btn-warning w-100 fw-bold mt-3 py-3" onclick="procesarPago()">COBRAR</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="seccion-inventario" class="content-section">
+                <h2 class="fw-bold mb-4">Inventario Golden Hour</h2>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="card card-custom p-4 bg-white border-top border-warning border-4">
+                            <input type="text" id="inv-nombre" class="form-control mb-2" placeholder="Nombre del producto">
+                            <input type="number" id="inv-precio" class="form-control mb-2" placeholder="Precio ($)">
+                            <select id="inv-categoria" class="form-select mb-3">
+                                <option value="caliente">Bebida Caliente</option>
+                                <option value="fria">Bebida Fría</option>
+                                <option value="postre">Postre</option>
+                                <option value="comida">Comida</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                            <button class="btn btn-success w-100 fw-bold" onclick="agregarProducto()">Guardar Producto</button>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="card card-custom bg-white border overflow-hidden">
+                            <table class="table mb-0">
+                                <thead class="table-dark"><tr><th>Producto</th><th>Precio</th><th class="text-end pe-4">Acción</th></tr></thead>
+                                <tbody id="inv-tabla"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="seccion-reporte" class="content-section">
+                <h2 class="fw-bold mb-4">Reportes y Cierres</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card card-custom p-4 bg-white border-top border-danger border-4 h-100">
+                            <h5 class="fw-bold mb-3">Registrar Egreso</h5>
+                            <input type="text" id="eg-desc" class="form-control mb-2" placeholder="¿Qué fue?">
+                            <input type="number" id="eg-monto" class="form-control mb-2" placeholder="Monto $">
+                            <input type="date" id="eg-fecha" class="form-control mb-3">
+                            <button class="btn btn-danger w-100" onclick="registrarEgreso()">Guardar Gasto</button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card card-custom p-4 bg-white border-top border-warning border-4 h-100">
+                            <h5 class="fw-bold mb-3 text-warning">Realizar Cierre</h5>
+                            <label class="small fw-bold">Efectivo Físico en Caja ($)</label>
+                            <input type="number" id="cierre-fisico" class="form-control mb-3" placeholder="Conteo de caja">
+                            <button class="btn btn-warning w-100 fw-bold" onclick="ejecutarCierre()">Ejecutar Cierre Hoy</button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card card-custom p-4 bg-white border-top border-info border-4 h-100 text-center">
+                            <h5 class="fw-bold mb-3">Resumen del Día</h5>
+                            <div class="text-success small fw-bold">VENTAS SISTEMA: <span id="rep-ventas">$0.00</span></div>
+                            <div class="text-danger small fw-bold">EGRESOS TOTALES: <span id="rep-egresos">$0.00</span></div>
+                            <hr>
+                            <div class="h4">Balance: <span id="rep-utilidad" class="text-primary fw-bold">$0.00</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-custom bg-white border p-4">
+                    <h5 class="fw-bold mb-4">Historial de Cierres</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-center">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Ventas</th>
+                                    <th>Egresos</th>
+                                    <th>Físico</th>
+                                    <th>Diferencia</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historial-cierres"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    let productos = JSON.parse(localStorage.getItem('prod_360')) || [];
+    let egresos = JSON.parse(localStorage.getItem('eg_360')) || [];
+    let ventas = JSON.parse(localStorage.getItem('vnt_360')) || [];
+    let cierres = JSON.parse(localStorage.getItem('cie_360')) || [];
+    let ticketActual = [];
+    let filtroActual = 'todo';
+
+    function verSeccion(id, btn) {
+        document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('seccion-' + id).classList.add('active');
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        btn.classList.add('active');
+        if(id === 'dashboard') initCharts();
+    }
+
+    document.getElementById('toggle-btn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('collapsed'));
+
+    function agregarProducto() {
+        const n = document.getElementById('inv-nombre').value.trim();
+        const p = parseFloat(document.getElementById('inv-precio').value);
+        const c = document.getElementById('inv-categoria').value;
+        if (!n || isNaN(p) || productos.some(prod => prod.nombre.toLowerCase() === n.toLowerCase())) return alert("Producto inválido o ya existe.");
+        productos.push({ id: Date.now(), nombre: n, precio: p, categoria: c });
+        localStorage.setItem('prod_360', JSON.stringify(productos));
+        document.getElementById('inv-nombre').value = "";
+        document.getElementById('inv-precio').value = "";
+        actualizarUI();
+    }
+
+    function procesarPago() {
+        if (!ticketActual.length) return;
+        const total = ticketActual.reduce((acc, item) => acc + item.precio, 0);
+        ventas.unshift({ id: Date.now(), fecha: new Date().toLocaleDateString(), hora: new Date().toLocaleTimeString(), total: total });
+        localStorage.setItem('vnt_360', JSON.stringify(ventas));
+        alert("¡Venta registrada exitosamente!");
+        ticketActual = [];
+        actualizarUI();
+    }
+
+    function registrarEgreso() {
+        const d = document.getElementById('eg-desc').value;
+        const m = parseFloat(document.getElementById('eg-monto').value);
+        const f = document.getElementById('eg-fecha').value;
+        if (!d || isNaN(m) || !f) return alert("Faltan datos");
+        egresos.push({ d, m, f });
+        localStorage.setItem('eg_360', JSON.stringify(egresos));
+        actualizarUI();
+    }
+
+    function ejecutarCierre() {
+        const fisico = parseFloat(document.getElementById('cierre-fisico').value);
+        if (isNaN(fisico)) return alert("Ingresa el monto físico.");
+        const hoy = new Date().toLocaleDateString();
+        const vHoy = ventas.filter(v => v.fecha === hoy).reduce((acc, v) => acc + v.total, 0);
+        const eHoy = egresos.filter(e => new Date(e.f + "T00:00:00").toLocaleDateString() === hoy).reduce((acc, e) => acc + e.m, 0);
+        const dif = fisico - (vHoy - eHoy);
+        cierres.unshift({ fecha: new Date().toLocaleString(), ventasSis: vHoy, egresosSis: eHoy, fisico, dif });
+        localStorage.setItem('cie_360', JSON.stringify(cierres));
+        document.getElementById('cierre-fisico').value = "";
+        actualizarUI();
+    }
+
+    function actualizarUI() {
+        renderInventario();
+        renderPOS();
+        renderTicket();
+        renderReportesYHistorial();
+        renderDashboard();
+    }
+
+    function renderDashboard() {
+        const hoy = new Date().toLocaleDateString();
+        const vHoy = ventas.filter(v => v.fecha === hoy).reduce((acc, v) => acc + v.total, 0);
+        const eHoy = egresos.filter(e => new Date(e.f + "T00:00:00").toLocaleDateString() === hoy).reduce((acc, e) => acc + e.m, 0);
+        document.getElementById('dash-ventas-hoy').innerText = "$" + vHoy.toFixed(2);
+        document.getElementById('dash-total-productos').innerText = productos.length;
+        document.getElementById('dash-utilidad-hoy').innerText = "$" + (vHoy - eHoy).toFixed(2);
+        document.getElementById('dash-tabla-ventas').innerHTML = ventas.slice(0, 5).map(v => `
+            <tr><td>#${v.id.toString().slice(-4)}</td><td>${v.hora}</td><td class="text-end fw-bold">$${v.total.toFixed(2)}</td></tr>
+        `).join('');
+    }
+
+    function renderInventario() {
+        document.getElementById('inv-tabla').innerHTML = productos.map(p => `<tr><td>${p.nombre}</td><td>$${p.precio.toFixed(2)}</td><td class="text-end pe-4"><button class="btn btn-sm btn-outline-danger" onclick="eliminarP(${p.id})"><i class="bi bi-trash"></i></button></td></tr>`).join('');
+    }
+
+    function renderPOS() {
+        const f = filtroActual === 'todo' ? productos : productos.filter(p => p.categoria === filtroActual);
+        document.getElementById('pos-grid').innerHTML = f.map(p => `<div class="col-6 col-md-4"><div class="card-producto p-2 text-center" onclick="addT('${p.nombre}', ${p.precio})"><b>${p.nombre}</b><br><span class="text-warning fw-bold">$${p.precio}</span></div></div>`).join('');
+    }
+
+    function addT(n, p) { ticketActual.push({ n, precio: p }); renderTicket(); }
+
+    function renderTicket() {
+        let t = 0;
+        document.getElementById('carrito-list').innerHTML = ticketActual.map(i => { t+=i.precio; return `<div class="d-flex justify-content-between small border-bottom mb-1"><span>${i.n}</span><span>$${i.precio}</span></div>` }).join('');
+        document.getElementById('total-ticket').innerText = "$" + t.toFixed(2);
+    }
+
+    function renderReportesYHistorial() {
+        const hoy = new Date().toLocaleDateString();
+        const vHoy = ventas.filter(v => v.fecha === hoy).reduce((acc, v) => acc + v.total, 0);
+        const eHoy = egresos.filter(e => new Date(e.f + "T00:00:00").toLocaleDateString() === hoy).reduce((acc, e) => acc + e.m, 0);
+        document.getElementById('rep-ventas').innerText = "$" + vHoy.toFixed(2);
+        document.getElementById('rep-egresos').innerText = "$" + eHoy.toFixed(2);
+        document.getElementById('rep-utilidad').innerText = "$" + (vHoy - eHoy).toFixed(2);
+        document.getElementById('historial-cierres').innerHTML = cierres.map(c => `
+            <tr>
+                <td class="small">${c.fecha}</td>
+                <td>$${c.ventasSis.toFixed(2)}</td>
+                <td>$${c.egresosSis.toFixed(2)}</td>
+                <td>$${c.fisico.toFixed(2)}</td>
+                <td class="${c.dif < 0 ? 'text-danger':'text-success'} fw-bold">$${c.dif.toFixed(2)}</td>
+                <td><span class="badge ${c.dif === 0 ? 'bg-success':'bg-warning'}">${c.dif === 0 ? 'Cuadrado':'Diferencia'}</span></td>
+            </tr>
+        `).join('');
+    }
+
+    function filtrarPOS(c) { 
+        filtroActual = c; 
+        document.querySelectorAll('.btn-filter').forEach(b => b.classList.replace('btn-warning', 'btn-outline-secondary'));
+        event.target.classList.replace('btn-outline-secondary', 'btn-warning');
+        renderPOS(); 
+    }
+    
+    function eliminarP(id) { productos = productos.filter(p => p.id !== id); localStorage.setItem('prod_360', JSON.stringify(productos)); actualizarUI(); }
+
+    function initCharts() {
+        const ctxV = document.getElementById('chartVentas').getContext('2d');
+        new Chart(ctxV, {
+            type: 'line',
+            data: { labels: ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'], datasets: [{ label: 'Ventas $', data: [3200, 4500, 3100, 5200, 7800, 9200, 6500], borderColor: '#ffc107', tension: 0.4 }] },
+            options: { maintainAspectRatio: false }
+        });
+        const ctxC = document.getElementById('chartCategorias').getContext('2d');
+        new Chart(ctxC, {
+            type: 'doughnut',
+            data: { labels: ['Calientes', 'Frías', 'Postres'], datasets: [{ data: [40, 35, 25], backgroundColor: ['#ffc107', '#0dcaf0', '#1a1d20'] }] },
+            options: { maintainAspectRatio: false }
+        });
+    }
+
+    actualizarUI();
+    initCharts();
+    document.getElementById('eg-fecha').valueAsDate = new Date();
+</script>
+</body>
+</html>

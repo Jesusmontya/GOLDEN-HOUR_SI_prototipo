@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso | GH </title>
+    <link rel="stylesheet" href="bootstrap.min.css">
+    <style>
+        body {
+            /* Usamos el mismo color oscuro que tu sidebar */
+            background-color: #1a1d20; 
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            font-family: sans-serif;
+        }
+
+        .card-login {
+            /* Tarjeta ligeramente más clara para resaltar sobre el fondo */
+            background: #212529; 
+            padding: 3rem 2rem;
+            border-radius: 12px;
+            border: 1px solid #343a40;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        .logo-text {
+            color: white;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+
+        .logo-text span {
+            color: #fff70f;
+        }
+
+        .text-subtitle {
+            color: #adb5bd;
+            font-size: 0.85rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Estilo para que el input combine con el modo oscuro */
+        .form-control-custom {
+            background-color: #1a1d20;
+            border: 1px solid #495057;
+            color: white;
+            text-align: center;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .form-control-custom:focus {
+            background-color: #1a1d20;
+            border-color: #0d6efd;
+            color: white;
+            box-shadow: none;
+        }
+
+        .btn-primary-custom {
+            background-color: #0d6efd;
+            border: none;
+            padding: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+            margin-top: 1rem;
+            transition: 0.2s;
+        }
+
+        .btn-primary-custom:hover {
+            background-color: #0b5ed7;
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card-login shadow">
+        <h2 class="logo-text">GOLDEN<span> HOUR</span></h2>
+        <p class="text-subtitle">SISTEMA DE INVENTARIOS</p>
+
+        <form id="loginForm">
+            <div class="mb-3">
+                <input type="password" 
+                       id="password" 
+                       class="form-control form-control-custom" 
+                       placeholder="Ingresa contraseña" 
+                       required 
+                       autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary btn-primary-custom w-100">
+                ENTRAR
+            </button>
+        </form>
+    </div>
+
+    <script src="bootstrap.bundle.min.js"></script>
+    
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault(); 
+
+            const passInput = document.getElementById('password').value;
+            
+            // Define aquí tu contraseña
+            const passCorrecta = "1234"; 
+
+            if (passInput === passCorrecta) {
+                // Te manda directamente al archivo dashboard.html
+                window.location.href = "dashboard.html";
+            } else {
+                alert("Contraseña incorrecta");
+                document.getElementById('password').value = ""; 
+            }
+        });
+    </script>
+</body>
+</html>
